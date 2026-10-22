@@ -1,14 +1,19 @@
 # 📚 Course Booking Management System
 
-نظام متكامل لإدارة وحجز الكورسات التدريبية مبني باستعمال **Laravel 13** و **Bootstrap 5 (RTL)**، مصمم لتقديم تجربة مستخدم سلسة وأداء عالي مع دعم الميزات الأمنية، الإشعارات الفورية، وتعدد اللغات.
+نظام متكامل لإدارة وحجز الكورسات التدريبية مبني باستعمال **Laravel 13** و **Bootstrap 5 (RTL)**، مصمم لتقديم تجربة مستخدم سلسة وأداء عالي مع دعم الميزات الأمنية، مصادقة الأدمن، الإشعارات الفورية، وتعدد اللغات.
 
 ---
 
 ## 🌟 أبرز الميزات والوظائف (Features)
 
+* **🔐 نظام مصادقة وحماية لوحة التحكم (Admin Authentication):**
+  * حماية كافة مسارات لوحة التحكم (الكورسات، الطلاب، الحجوزات) بواسطة `auth` Middleware.
+  * إعادة توجيه آلية لصفحة تسجيل الدخول لأي زائر غير مصرح له.
+  * زر تسجيل خروج آمن وإمكانية توليد حساب أدمن تلقائياً عبر `DatabaseSeeder`.
+
 * **🌐 دعم متعدد اللغات (I18n Localization):**
   * تبديل سلس بين العربية والإنجليزية مع ضبط اتجاه الصفحة تلقائياً (`RTL` / `LTR`).
-  * استخدام Middleware مخصص لتثبيت وتتبع لغة التصفح.
+  * استخدام Middleware مخصص لتثبيت وتتبع لغة التصفح عبر مسار `lang.switch`.
 
 * **📧 نظام الإشعارات الفورية بالبريد (Event-Driven Email System):**
   * إرسال إشعار بريدي تلقائيًا للطلبة عند تأكيد أو إنشاء عملية تسجيل جديدة عبر الأحداث والمستمعين (`EnrollmentCreated` & `SendEnrollmentNotification`).
@@ -38,6 +43,7 @@
 ## 🛠️ التقنيات المستخدمة (Tech Stack)
 
 * **Backend:** PHP 8.4 / Laravel 13
+* **Authentication:** Laravel Breeze
 * **Frontend:** Blade Templates, Bootstrap 5 (RTL), FontAwesome
 * **Mail & Testing:** Mailtrap Sandbox, Laravel Mailables
 * **Database:** MySQL
@@ -66,14 +72,11 @@ php artisan key:generate
 # MAIL_USERNAME=your_username
 # MAIL_PASSWORD=your_password
 
-# 5. ضبط قاعدة البيانات وتنفيذ الـ Migrations
-php artisan migrate
+# 5. تنفيذ الجداول وإنشاء حساب الأدمن التلقائي (Seeder)
+php artisan migrate --seed
 
 # 6. إنشاء الربط الوهمي لمجلد التخزين (Storage Link)
 php artisan storage:link
 
-# 7. تشغيل جدولة المهام (اختياري للتطوير)
-php artisan schedule:work
-
-# 8. تشغيل السيرفر المحلي
+# 7. تشغيل السيرفر المحلي
 php artisan serve
