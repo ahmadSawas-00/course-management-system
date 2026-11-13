@@ -14,13 +14,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // 1. إضافة الـ Middleware
+        // 1. إضافة Middleware اللغة
         $middleware->web(append: [
             \App\Http\Middleware\SetLocale::class,
         ]);
+
+        // 2. تسجيل الاسم المستعار لصلاحيات الأدوار (Role Middleware)
+        $middleware->alias([
+            'role' => \App\Http\Middleware\RoleMiddleware::class,
+        ]);
     })
     ->booted(function () {
-        // 2. تعريف الـ RateLimiter بعد اكتمال إقلاع التطبيق والتأكد من تجهيز الـ Facades
+        // 3. تعريف الـ RateLimiter بعد اكتمال إقلاع التطبيق
         RateLimiter::for('enrollments', function (Request $request) {
             return Limit::perMinute(2)->by(
                 $request->user()?->id ?? $request->ip()

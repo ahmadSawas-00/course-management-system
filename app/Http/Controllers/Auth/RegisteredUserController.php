@@ -29,23 +29,41 @@ class RegisteredUserController extends Controller
      * @throws ValidationException
      */
     public function store(Request $request): RedirectResponse
-    {
-        $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
+{
+    $request->validate([
+        'name' => ['required', 'string', 'max:255'],
+        'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+        'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        'role' => ['required', 'in:teacher,student'], // حماية أمنية: لا يمكن لأحد تسجيل نفسه كأدمن
+    ]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-        ]);
+    $user = User::create([
+        'name' => $request->name,
+        'email' => $request->email,
+        'password' => Hash::make($request->password),
+        'role' => $request->role,
+    ]);
 
-        event(new Registered($user));
-
-        Auth::login($user);
-
-        return redirect(route('dashboard', absolute: false));
+    // إذا كان طالباً، ننشئ له سجلاً تلقائياً في جدول الطلاب لربط حجوزاته
+    if ($user->role === 'student') {
+        \App\Models\Student::firstOrCreate(
+            ['email' => $user->email],
+            ['full_name' => $user->name, 'phone' => '0000000000']
+        );
     }
+
+    event(new Registered($user));
+    Auth::login($user);
+
+    return $this->redirectBasedOnRole($user);
+}
+
+protected function redirectBasedOnRole($user): RedirectResponse
+{
+    return match ($user->role) {
+        'admin' => redirect()->route('admin.courses.index'),
+        'teacher' => redirect()->route('teacher.dashboard'),
+        'student' => redirect()->route('student.dashboard'),
+    };
+}
 }

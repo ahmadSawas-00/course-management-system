@@ -9,6 +9,7 @@ use App\Models\Student;
 use App\Models\TrainingCourse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 
 class EnrollmentController extends Controller
@@ -129,5 +130,48 @@ class EnrollmentController extends Controller
     {
         $students = $trainingCourse->students()->withPivot('status', 'enrollment_date')->get();
         return view('admin.enrollments.show-students', compact('trainingCourse', 'students'));
+    }
+
+    // 🎓 دالة تسجيل الطالب لنفسه في الدورة التدريبية
+    public function studentEnroll(TrainingCourse $trainingCourse)
+    {
+        $user = Auth::user();
+
+        // جلب سجل الطالب المرتبط بحساب المستخدم أو إنشاؤه تلقائياً
+        $student = Student::firstOrCreate(
+            ['email' => $user->email],
+            ['full_name' => $user->name, 'phone' => '0000000000']
+        );
+
+        // 1. منع التسجيل المكرر
+        $exists = Enrollment::where('student_id', $student->id)
+            ->where('training_course_id', $trainingCourse->id)
+            ->exists();
+
+        if ($exists) {
+            return back()->with('error', '⚠️ أنت مسجل بالفعل في هذه الدورة التدريبية!');
+        }
+
+        // 2. التحقق من المقاعد المتاحة
+        $enrolledCount = Enrollment::where('training_course_id', $trainingCourse->id)
+            ->whereIn('status', ['pending', 'approved'])
+            ->count();
+
+        if ($enrolledCount >= $trainingCourse->seats) {
+            return back()->with('error', '⚠️ عذراً، اكتمل العدد ولا توجد مقاعد متاحة في هذه الدورة.');
+        }
+
+        // 3. إنشاء الحجز بحالة قيد الانتظار
+        $enrollment = Enrollment::create([
+            'student_id' => $student->id,
+            'training_course_id' => $trainingCourse->id,
+            'enrollment_date' => now(),
+            'status' => 'pending',
+        ]);
+
+        // 4. إطلاق حدث إرسال الإيميل التلقائي
+        event(new \App\Events\EnrollmentCreated($enrollment));
+
+        return back()->with('success', '✅ تم إرسال طلب تسجيلك بنجاح! وتم إرسال إشعار لبريدك الإلكتروني.');
     }
 }

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
 class CourseController extends Controller
@@ -48,6 +49,12 @@ class CourseController extends Controller
                     'public'
                 );
                 $course->update(['syllabus_path' => $path]);
+            }
+
+            // توجيه ذكي حسب صلاحية المستخدم
+            if (Auth::user()->role === 'teacher') {
+                return redirect()->route('teacher.dashboard')
+                    ->with('success', 'تم إضافة المنهج ورفع الكتاب بنجاح ✅');
             }
 
             return redirect()->route('admin.courses.index')

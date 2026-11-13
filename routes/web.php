@@ -5,12 +5,15 @@ use App\Http\Controllers\Admin\EnrollmentController;
 use App\Http\Controllers\Admin\StudentController;
 use App\Http\Controllers\Admin\TrainingCourseController;
 use App\Http\Controllers\ProfileController;
+use App\Models\Course;
+use App\Models\TrainingCourse;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-// الصفحة الرئيسية العامّة (يمكن لأي شخص فتحها)
+// 🏛️ البوابة الرئيسية للمعهد (تحتوي على بطاقات الدخول الثلاث)
 Route::get('/', function () {
     return view('welcome');
-});
+})->name('home');
 
 // 🌐 مسار تبديل اللغة (Language Switcher)
 Route::get('/lang/{locale}', function ($locale) {
@@ -20,29 +23,58 @@ Route::get('/lang/{locale}', function ($locale) {
     return redirect()->back();
 })->name('lang.switch');
 
-// الصفحة الرئيسية للـ Dashboard
+// 🔄 توجيه ذكي للوحة التحكم الرئيسية حسب دور المستخدم
 Route::get('/dashboard', function () {
-    return view('dashboard');
+    $role = Auth::user()->role;
+
+    return match ($role) {
+        'admin'   => redirect()->route('admin.courses.index'),
+        'teacher' => redirect()->route('teacher.dashboard'),
+        'student' => redirect()->route('student.dashboard'),
+        default   => view('dashboard'),
+    };
 })->middleware(['auth', 'verified'])->name('dashboard');
 
-// 🔒 حماية كافة مسارات الأدمن (لا يمكن الوصول لها إلا بعد تسجيل الدخول)
-Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
-    
-    // إدارة الكورسات
+// 👑 1. مسارات الأدمن (كافة الصلاحيات على كل شيء)
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::resource('courses', CourseController::class);
-    
-    // إدارة الطلاب
     Route::resource('students', StudentController::class);
-    
-    // إدارة الدورات التدريبية
     Route::resource('training-courses', TrainingCourseController::class);
-    
-    // إدارة التسجيلات والحجوزات
     Route::resource('enrollments', EnrollmentController::class);
-    Route::get('training-courses/{trainingCourse}/students', [EnrollmentController::class, 'showStudents'])->name('enrollments.show-students');
+    Route::get('training-courses/{trainingCourse}/students', [EnrollmentController::class, 'showStudents'])
+        ->name('enrollments.show-students');
 });
 
-// مسارات إدارة البروفايل للـ Admin
+// 👨‍🏫 2. مسارات الأستاذ (إضافة منهج جديد وكتاب جديد)
+Route::middleware(['auth', 'role:teacher'])->prefix('teacher')->name('teacher.')->group(function () {
+    Route::get('/dashboard', function () {
+        $courses = Course::latest()->get();
+        return view('teacher.dashboard', compact('courses'));
+    })->name('dashboard');
+
+    Route::get('/courses/create', [CourseController::class, 'create'])->name('courses.create');
+    Route::post('/courses', [CourseController::class, 'store'])->name('courses.store');
+});
+
+// 🎓 3. مسارات الطالب (استعراض الكورسات والتسجيل فيها)
+Route::middleware(['auth', 'role:student'])->prefix('student')->name('student.')->group(function () {
+    Route::get('/dashboard', function () {
+        $trainingCourses = TrainingCourse::with('course')->latest()->get();
+        
+        // جلب سجل الطالب وتسجيلاته الحالية لمعرفة الدورات المسجل بها
+        $student = \App\Models\Student::where('email', Auth::user()->email)->first();
+        $myEnrollments = $student 
+            ? \App\Models\Enrollment::where('student_id', $student->id)->pluck('status', 'training_course_id')->toArray() 
+            : [];
+
+        return view('student.dashboard', compact('trainingCourses', 'myEnrollments'));
+    })->name('dashboard');
+
+    Route::post('/enroll/{trainingCourse}', [EnrollmentController::class, 'studentEnroll'])
+        ->name('enroll');
+});
+
+// ⚙️ مسارات إدارة الملف الشخصي (متاحة لجميع المسجلين)
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

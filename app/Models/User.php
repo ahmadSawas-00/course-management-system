@@ -22,23 +22,13 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role'
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
     protected $hidden = [
         'password',
         'remember_token',
     ];
-
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
@@ -46,4 +36,9 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    // دوال احترافية لفحص الصلاحيات
+public function isAdmin(): bool { return $this->role === 'admin'; }
+public function isTeacher(): bool { return $this->role === 'teacher'; }
+public function isStudent(): bool { return $this->role === 'student'; }
 }
