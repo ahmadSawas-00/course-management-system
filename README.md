@@ -1,82 +1,56 @@
-# 📚 Course Booking Management System
+# Course Booking Management System
 
-نظام متكامل لإدارة وحجز الكورسات التدريبية مبني باستعمال **Laravel 13** و **Bootstrap 5 (RTL)**، مصمم لتقديم تجربة مستخدم سلسة وأداء عالي مع دعم الميزات الأمنية، مصادقة الأدمن، الإشعارات الفورية، وتعدد اللغات.
-
----
-
-## 🌟 أبرز الميزات والوظائف (Features)
-
-* **🔐 نظام مصادقة وحماية لوحة التحكم (Admin Authentication):**
-  * حماية كافة مسارات لوحة التحكم (الكورسات، الطلاب، الحجوزات) بواسطة `auth` Middleware.
-  * إعادة توجيه آلية لصفحة تسجيل الدخول لأي زائر غير مصرح له.
-  * زر تسجيل خروج آمن وإمكانية توليد حساب أدمن تلقائياً عبر `DatabaseSeeder`.
-
-* **🌐 دعم متعدد اللغات (I18n Localization):**
-  * تبديل سلس بين العربية والإنجليزية مع ضبط اتجاه الصفحة تلقائياً (`RTL` / `LTR`).
-  * استخدام Middleware مخصص لتثبيت وتتبع لغة التصفح عبر مسار `lang.switch`.
-
-* **📧 نظام الإشعارات الفورية بالبريد (Event-Driven Email System):**
-  * إرسال إشعار بريدي تلقائيًا للطلبة عند تأكيد أو إنشاء عملية تسجيل جديدة عبر الأحداث والمستمعين (`EnrollmentCreated` & `SendEnrollmentNotification`).
-  * تكامل كامل مع خوادم SMTP وبيئة الاختبار الأمنة عبر **Mailtrap**.
-  * إمكانية تشغيل الإشعار عبر نظام الطوابير (`Queues`) لضمان عدم تأثر سرعة واستجابة الموقع.
-
-* **⏰ جدولة المهام التلقائية (Automated Task Scheduling):**
-  * فحص يومي آلي وجدولة تحديث حالات الكورسات والتسجيلات المنتهية عبر `Laravel Task Scheduler` وأوامر `Artisan` المخصصة.
-
-* **📂 إدارة الملفات والمنهج الدراسي (File Storage Management):**
-  * رفع وتخزين ملفات الـ PDF الخاصة بمنهج كل كورس بنظام هيكلي مُنظم (`storage/app/public/courses/{id}`).
-  * ربط تلقائي لاستبدال الملفات القديمة وحذفها عند تعديل الكورس أو حذفه لضمان نظافة التخزين.
-
-* **🛡️ حماية متقدمة للطلبات (Advanced Rate Limiting):**
-  * تطبيق مخصص لـ `RateLimiter` يحد من محاولات الحجز العشوائية/المتكررة منعاً للـ Spam.
-  * استجابة آلية بكود الحالة `HTTP 429 Too Many Requests` مع رسائل تنبيهية مخصصة.
-
-* **🍪 تتبع تفضيلات المستخدم (Cookie Persistence):**
-  * حفظ وتتبع "آخر كورس تم تصفحه" باستخدام Cookies دائمية تعيش لمدة 30 يوماً.
-  * اقتراح استكمال التصفح للمستخدم عند العودة للوحة التحكم.
-
-* **⚡ لوحة تحكم وإدارة الشاملة (CRUD):**
-  * إدارة الكورسات، الطلاب، والتسجيلات مع حساب المقاعد المتبقية ديناميكياً.
+نظام متكامل لإدارة وحجز الكورسات التدريبية مبني باستخدام **Laravel** و **Bootstrap 5**، يجمع بين إدارة الكورسات والدورات التدريبية والطلاب والتسجيلات، مع دعم المصادقة وتعدد الأدوار (`Admin`، `Teacher`، `Student`)، وتبديل اللغة (`AR` / `EN`) والاتجاه (`RTL` / `LTR`)، والوضع الليلي والنهاري، وإشعارات البريد الإلكتروني، وإدارة الملفات والمناهج.
 
 ---
 
-## 🛠️ التقنيات المستخدمة (Tech Stack)
+## أبرز الميزات والوظائف
 
-* **Backend:** PHP 8.4 / Laravel 13
-* **Authentication:** Laravel Breeze
-* **Frontend:** Blade Templates, Bootstrap 5 (RTL), FontAwesome
-* **Mail & Testing:** Mailtrap Sandbox, Laravel Mailables
-* **Database:** MySQL
-* **Tools & Middleware:** Custom Throttle Limiters, Custom Locale Middleware, Task Scheduler, Event Listeners, Storage Symlinks
+- **إدارة الأدوار والصلاحيات (Role-Based Access Control):**
+  - عزل صلاحيات الأدمن والأستاذ والطالب ومنع التداخل غير المصرح به بين البوابات مع رسائل تنبيه واضحة.
+  - توجيه تلقائي للوحة المناسبة حسب دور المستخدم بعد تسجيل الدخول، مع إتاحة الوصول الإداري الكامل عبر لوحة الإدارة الشاملة (`dashboard.blade.php`).
+  - تعيين حسابات الأدمن عبر قاعدة البيانات (`role = 'admin'`) ومنع إنشاء حساب أدمن من صفحة التسجيل العامة.
+
+- **تعدد اللغات والاتجاه والثيم (Localization, RTL/LTR & Theme):**
+  - تبديل اللغة بين العربية والإنجليزية (`AR` / `EN`) وضبط اتجاه الصفحة (`RTL` / `LTR`) عبر مسار `lang.switch`.
+  - دعم الوضع الليلي والنهاري في لوحة الإدارة وصفحاتها (`courses`، `students`، `training-courses`، `enrollments`) عبر layout موحد (`admin-portal.blade.php`) وواجهات الأستاذ والطالب.
+
+- **نظام الإشعارات الفورية بالبريد (Event-Driven Email System):**
+  - إطلاق حدث `EnrollmentCreated` عند إنشاء تسجيل جديد وإرسال إشعار بريدي للطلبة عبر الأحداث والمستمعين (`Listeners` / `Mailables`).
+  - دعم إعدادات SMTP وبيئة الاختبار عبر **Mailtrap**، مع إمكانية العمل مع الطوابير (`Queues`).
+
+- **إدارة الملفات والمنهج الدراسي (File Storage Management):**
+  - رفع وتخزين ملفات المنهج بصيغة `PDF` ضمن `storage/app/public/courses/{id}`، مع استبدال أو حذف الملفات القديمة تلقائياً عند تعديل الكورس أو حذفه.
+  - رفع وإدارة صور وملفات الطلاب ضمن `storage/app/public`.
+
+- **جدولة المهام وحماية الطلبات وتتبع التصفح:**
+  - جدولة المهام التلقائية عبر `Laravel Task Scheduler` وأوامر `Artisan` لمتابعة الحالات الدورية.
+  - تطبيق حدود معدل الطلبات (`Rate Limiting`) لحماية مسارات الحجز والطلبات.
+  - حفظ كوكي `last_visited_course` لمدة 30 يوماً عند استعراض كورس.
+
+- **إدارة العمليات الشاملة (CRUD):**
+  - إدارة الكورسات، الدورات التدريبية، الطلاب، وطلبات التسجيل مع التحقق من المقاعد المتاحة ومنع التسجيل المكرر.
 
 ---
 
-## 🚀 طريقة التثبيت والتشغيل المحلي (Setup & Installation)
+## التقنيات المستخدمة
+
+- **Backend:** PHP, Laravel
+- **Authentication:** Laravel Breeze
+- **Frontend:** Blade Templates, Bootstrap 5, FontAwesome
+- **Database:** MySQL
+- **Mail & Storage:** Laravel Mailables, Events/Listeners, Task Scheduler, Rate Limiter, Storage Symlinks
+
+---
+
+## طريقة التثبيت والتشغيل المحلي
 
 ```bash
-# 1. استنساخ المستودع
 git clone [https://github.com/ahmadSawas-00/course-management-system.git](https://github.com/ahmadSawas-00/course-management-system.git)
 cd course-management-system
-
-# 2. تثبيت الحزم والمكتبات
 composer install
-
-# 3. إعداد ملف البيئة
 cp .env.example .env
 php artisan key:generate
-
-# 4. ضبط إعدادات Mailtrap و الداتابيز في ملف .env
-# MAIL_MAILER=smtp
-# MAIL_HOST=sandbox.smtp.mailtrap.io
-# MAIL_PORT=2525
-# MAIL_USERNAME=your_username
-# MAIL_PASSWORD=your_password
-
-# 5. تنفيذ الجداول وإنشاء حساب الأدمن التلقائي (Seeder)
 php artisan migrate --seed
-
-# 6. إنشاء الربط الوهمي لمجلد التخزين (Storage Link)
 php artisan storage:link
-
-# 7. تشغيل السيرفر المحلي
 php artisan serve

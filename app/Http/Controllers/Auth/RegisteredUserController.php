@@ -10,60 +10,42 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
-use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
 {
-    /**
-     * Display the registration view.
-     */
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('auth.register');
+        $role = $request->query('role') === 'teacher' ? 'teacher' : 'student';
+
+        return view('auth.register', compact('role'));
     }
 
-    /**
-     * Handle an incoming registration request.
-     *
-     * @throws ValidationException
-     */
     public function store(Request $request): RedirectResponse
-{
-    $request->validate([
-        'name' => ['required', 'string', 'max:255'],
-        'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-        'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        'role' => ['required', 'in:teacher,student'], // حماية أمنية: لا يمكن لأحد تسجيل نفسه كأدمن
-    ]);
+    {
+        $request->validate([
+            'name'     => ['required', 'string', 'max:255'],
+            'email'    => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
+            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'role'     => ['nullable', 'in:student,teacher'],
+        ]);
 
-    $user = User::create([
-        'name' => $request->name,
-        'email' => $request->email,
-        'password' => Hash::make($request->password),
-        'role' => $request->role,
-    ]);
+        // منع تسجيل حساب admin من صفحة التسجيل نهائياً
+        $role = in_array($request->input('role'), ['student', 'teacher'], true)
+            ? $request->input('role')
+            : 'student';
 
-    // إذا كان طالباً، ننشئ له سجلاً تلقائياً في جدول الطلاب لربط حجوزاته
-    if ($user->role === 'student') {
-        \App\Models\Student::firstOrCreate(
-            ['email' => $user->email],
-            ['full_name' => $user->name, 'phone' => '0000000000']
-        );
+        $user = User::create([
+            'name'     => $request->name,
+            'email'    => $request->email,
+            'password' => Hash::make($request->password),
+            'role'     => $role,
+        ]);
+
+        event(new Registered($user));
+
+        Auth::login($user);
+
+        return redirect()->route('dashboard');
     }
-
-    event(new Registered($user));
-    Auth::login($user);
-
-    return $this->redirectBasedOnRole($user);
-}
-
-protected function redirectBasedOnRole($user): RedirectResponse
-{
-    return match ($user->role) {
-        'admin' => redirect()->route('admin.courses.index'),
-        'teacher' => redirect()->route('teacher.dashboard'),
-        'student' => redirect()->route('student.dashboard'),
-    };
-}
 }

@@ -1,81 +1,90 @@
-@extends('layouts.app')
+@extends('layouts.admin-portal')
+
+@php
+    $isAr = session('locale', app()->getLocale()) === 'ar';
+@endphp
+
+@section('title', $isAr ? 'إدارة التسجيلات' : 'Enrollments Management')
 
 @section('content')
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-12">
-            <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0">📝 {{ __('إدارة التسجيلات') }}</h5>
-                    <a href="{{ route('admin.enrollments.create') }}" class="btn btn-primary btn-sm">
-                        <i class="fas fa-plus"></i> {{ __('تسجيل جديد') }}
-                    </a>
-                </div>
-
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-striped table-hover">
-                            <thead>
-                                <tr>
-                                    <th>#</th>
-                                    <th>{{ __('الطالب') }}</th>
-                                    <th>{{ __('الدورة التدريبية') }}</th>
-                                    <th>{{ __('تاريخ التسجيل') }}</th>
-                                    <th>{{ __('الحالة') }}</th>
-                                    <th>{{ __('الإجراءات') }}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($enrollments as $enrollment)
-                                <tr>
-                                    <td>{{ $loop->iteration }}</td>
-                                    <td>{{ $enrollment->student->full_name ?? __('غير محدد') }}</td>
-                                    <td>{{ $enrollment->trainingCourse->name ?? __('غير محدد') }}</td>
-                                    <td>{{ $enrollment->enrollment_date->format('Y-m-d') }}</td>
-                                    <td>
-                                        @php
-                                            $statusColors = [
-                                                'pending' => 'warning',
-                                                'approved' => 'success',
-                                                'rejected' => 'danger',
-                                                'cancelled' => 'secondary'
-                                            ];
-                                            $statusLabels = [
-                                                'pending' => '⏳ ' . __('قيد الانتظار'),
-                                                'approved' => '✅ ' . __('مقبول'),
-                                                'rejected' => '❌ ' . __('مرفوض'),
-                                                'cancelled' => '🚫 ' . __('ملغي')
-                                            ];
-                                        @endphp
-                                        <span class="badge bg-{{ $statusColors[$enrollment->status] ?? 'secondary' }}">
-                                            {{ $statusLabels[$enrollment->status] ?? $enrollment->status }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <a href="{{ route('admin.enrollments.edit', $enrollment->id) }}" class="btn btn-warning btn-sm" title="{{ __('تعديل') }}">
-                                            <i class="fas fa-edit"></i>
-                                        </a>
-                                        <form action="{{ route('admin.enrollments.destroy', $enrollment->id) }}" method="POST" class="d-inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('{{ __('هل أنت متأكد من إلغاء هذا التسجيل؟') }}')">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
-                                        </form>
-                                    </td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="6" class="text-center text-muted">⚠️ {{ __('لا توجد تسجيلات') }}</td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                    {{ $enrollments->links() }}
-                </div>
-            </div>
+<div class="portal-card p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <h4 class="mb-0 fw-bold">
+            <i class="fa-solid fa-clipboard-list text-warning me-1"></i>
+            {{ $isAr ? 'إدارة التسجيلات' : 'Enrollments Management' }}
+        </h4>
+        <div class="d-flex gap-2">
+            <a href="{{ route('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+                {{ $isAr ? 'العودة للوحة' : 'Back to Dashboard' }}
+            </a>
+            <a href="{{ route('admin.enrollments.create') }}" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-plus"></i>
+                {{ $isAr ? 'تسجيل جديد' : 'New Enrollment' }}
+            </a>
         </div>
     </div>
+
+    <div class="table-responsive">
+        <table class="table portal-table text-center">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>{{ $isAr ? 'الطالب' : 'Student' }}</th>
+                    <th>{{ $isAr ? 'الدورة التدريبية' : 'Training Course' }}</th>
+                    <th>{{ $isAr ? 'تاريخ التسجيل' : 'Enrollment Date' }}</th>
+                    <th>{{ $isAr ? 'الحالة' : 'Status' }}</th>
+                    <th>{{ $isAr ? 'الإجراءات' : 'Actions' }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($enrollments as $index => $enrollment)
+                    <tr>
+                        <td>{{ $enrollments->firstItem() ? $enrollments->firstItem() + $index : $index + 1 }}</td>
+                        <td class="fw-semibold">{{ $enrollment->student->full_name ?? $enrollment->student->name ?? '-' }}</td>
+                        <td>{{ $enrollment->trainingCourse->name ?? '-' }}</td>
+                        <td>{{ $enrollment->enrollment_date ? \Carbon\Carbon::parse($enrollment->enrollment_date)->format('Y-m-d') : '-' }}</td>
+                        <td>
+                            @php
+                                $status = $enrollment->status ?? 'pending';
+                            @endphp
+                            @if($status === 'approved')
+                                <span class="badge bg-success">{{ $isAr ? 'مقبول' : 'Approved' }}</span>
+                            @elseif($status === 'rejected')
+                                <span class="badge bg-danger">{{ $isAr ? 'مرفوض' : 'Rejected' }}</span>
+                            @elseif($status === 'cancelled')
+                                <span class="badge bg-secondary">{{ $isAr ? 'ملغى' : 'Cancelled' }}</span>
+                            @else
+                                <span class="badge bg-warning text-dark">{{ $isAr ? 'قيد الانتظار' : 'Pending' }}</span>
+                            @endif
+                        </td>
+                        <td>
+                            <div class="d-flex justify-content-center gap-1">
+                                <a href="{{ route('admin.enrollments.edit', $enrollment->id) }}" class="btn btn-warning btn-sm">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </a>
+                                <form action="{{ route('admin.enrollments.destroy', $enrollment->id) }}" method="POST" onsubmit="return confirm('{{ $isAr ? 'هل أنت متأكد من الحذف؟' : 'Are you sure?' }}')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-danger btn-sm">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6" class="py-4 muted-text">{{ $isAr ? 'لا توجد تسجيلات حالياً' : 'No enrollments found' }}</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    @if(method_exists($enrollments, 'links'))
+        <div class="mt-3">
+            {{ $enrollments->links() }}
+        </div>
+    @endif
 </div>
 @endsection

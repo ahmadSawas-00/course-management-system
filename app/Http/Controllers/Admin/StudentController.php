@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Student;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 
 class StudentController extends Controller
 {
@@ -28,7 +28,7 @@ class StudentController extends Controller
             'email' => 'required|email|unique:students',
             'phone' => 'nullable|string|max:20',
             'profile_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'documents' => 'nullable|file|mimes:pdf,doc,docx|max:5120'
+            'documents' => 'nullable|file|mimes:pdf,doc,docx|max:5120',
         ]);
 
         if ($validator->fails()) {
@@ -38,7 +38,6 @@ class StudentController extends Controller
         try {
             $data = $request->all();
 
-            // رفع الصورة الشخصية
             if ($request->hasFile('profile_image')) {
                 $image = $request->file('profile_image');
                 $imageName = time() . '_' . $image->getClientOriginalName();
@@ -46,7 +45,6 @@ class StudentController extends Controller
                 $data['profile_image'] = $imageName;
             }
 
-            // رفع الملفات المرفقة
             if ($request->hasFile('documents')) {
                 $document = $request->file('documents');
                 $documentName = time() . '_' . $document->getClientOriginalName();
@@ -57,10 +55,10 @@ class StudentController extends Controller
             Student::create($data);
 
             return redirect()->route('admin.students.index')
-                ->with('success', '✅ تم إضافة الطالب بنجاح');
+                ->with('success', 'Student created successfully.');
         } catch (\Exception $e) {
             return redirect()->back()
-                ->with('error', '❌ حدث خطأ: ' . $e->getMessage());
+                ->with('error', $e->getMessage());
         }
     }
 
@@ -76,7 +74,7 @@ class StudentController extends Controller
             'email' => 'required|email|unique:students,email,' . $student->id,
             'phone' => 'nullable|string|max:20',
             'profile_image' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
-            'documents' => 'nullable|file|mimes:pdf,doc,docx|max:5120'
+            'documents' => 'nullable|file|mimes:pdf,doc,docx|max:5120',
         ]);
 
         if ($validator->fails()) {
@@ -86,9 +84,7 @@ class StudentController extends Controller
         try {
             $data = $request->all();
 
-            // تحديث الصورة الشخصية
             if ($request->hasFile('profile_image')) {
-                // حذف الصورة القديمة
                 if ($student->profile_image) {
                     Storage::disk('public')->delete('students/profile_images/' . $student->profile_image);
                 }
@@ -99,9 +95,7 @@ class StudentController extends Controller
                 $data['profile_image'] = $imageName;
             }
 
-            // تحديث الملفات المرفقة
             if ($request->hasFile('documents')) {
-                // حذف الملف القديم
                 if ($student->documents) {
                     Storage::disk('public')->delete('students/documents/' . $student->documents);
                 }
@@ -115,17 +109,16 @@ class StudentController extends Controller
             $student->update($data);
 
             return redirect()->route('admin.students.index')
-                ->with('success', '✅ تم تعديل بيانات الطالب بنجاح');
+                ->with('success', 'Student updated successfully.');
         } catch (\Exception $e) {
             return redirect()->back()
-                ->with('error', '❌ حدث خطأ: ' . $e->getMessage());
+                ->with('error', $e->getMessage());
         }
     }
 
     public function destroy(Student $student)
     {
         try {
-            // حذف الصورة والملفات المرتبطة
             if ($student->profile_image) {
                 Storage::disk('public')->delete('students/profile_images/' . $student->profile_image);
             }
@@ -136,10 +129,10 @@ class StudentController extends Controller
             $student->delete();
 
             return redirect()->route('admin.students.index')
-                ->with('success', '✅ تم حذف الطالب بنجاح');
+                ->with('success', 'Student deleted successfully.');
         } catch (\Exception $e) {
             return redirect()->back()
-                ->with('error', '❌ حدث خطأ: ' . $e->getMessage());
+                ->with('error', $e->getMessage());
         }
     }
 }

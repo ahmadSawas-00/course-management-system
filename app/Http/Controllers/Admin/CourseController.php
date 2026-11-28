@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 
 class CourseController extends Controller
 {
@@ -29,8 +29,8 @@ class CourseController extends Controller
             'description' => 'nullable|string',
             'hours' => 'required|integer|min:1',
             'capacity' => 'nullable|integer|min:1',
-            'status' => 'required|in:active,inactive',
-            'syllabus' => 'nullable|file|mimes:pdf|max:10240', // المهمة 25: ملف PDF بحد أقصى 10MB
+            'status' => 'nullable|in:active,inactive',
+            'syllabus' => 'nullable|file|mimes:pdf|max:10240',
         ]);
 
         if ($validator->fails()) {
@@ -38,10 +38,11 @@ class CourseController extends Controller
         }
 
         try {
-            // إنشاء الكورس بالبيانات العادية
-            $course = Course::create($request->only(['name', 'description', 'hours', 'capacity', 'status']));
+            $data = $request->only(['name', 'description', 'hours', 'capacity', 'status']);
+            $data['status'] = $data['status'] ?? 'active';
 
-            // رفع ملف المنهج وتخزينه في مجلد خاص بالكورس
+            $course = Course::create($data);
+
             if ($request->hasFile('syllabus')) {
                 $path = $request->file('syllabus')->storeAs(
                     "courses/{$course->id}",
@@ -51,24 +52,22 @@ class CourseController extends Controller
                 $course->update(['syllabus_path' => $path]);
             }
 
-            // توجيه ذكي حسب صلاحية المستخدم
             if (Auth::user()->role === 'teacher') {
                 return redirect()->route('teacher.dashboard')
-                    ->with('success', 'تم إضافة المنهج ورفع الكتاب بنجاح ✅');
+                    ->with('success', 'Course added successfully.');
             }
 
             return redirect()->route('admin.courses.index')
-                ->with('success', 'تم إضافة الكورس بنجاح ✅');
+                ->with('success', 'Course added successfully.');
         } catch (\Exception $e) {
             return redirect()->back()
-                ->with('error', 'حدث خطأ: ' . $e->getMessage())
+                ->with('error', $e->getMessage())
                 ->withInput();
         }
     }
 
     public function show(Course $course)
     {
-        // المهمة 26: تعيين الكوكي لآخر كورس مزار لمدة 30 يوم
         $cookie = cookie('last_visited_course', $course->id, 60 * 24 * 30);
 
         if (view()->exists('admin.courses.show')) {
@@ -90,7 +89,7 @@ class CourseController extends Controller
             'description' => 'nullable|string',
             'hours' => 'required|integer|min:1',
             'capacity' => 'nullable|integer|min:1',
-            'status' => 'required|in:active,inactive',
+            'status' => 'nullable|in:active,inactive',
             'syllabus' => 'nullable|file|mimes:pdf|max:10240',
         ]);
 
@@ -99,11 +98,14 @@ class CourseController extends Controller
         }
 
         try {
-            $course->update($request->only(['name', 'description', 'hours', 'capacity', 'status']));
+            $data = $request->only(['name', 'description', 'hours', 'capacity', 'status']);
+            if (!isset($data['status'])) {
+                $data['status'] = $course->status ?? 'active';
+            }
 
-            // تحديث ملف المنهج في حال رفع ملف جديد
+            $course->update($data);
+
             if ($request->hasFile('syllabus')) {
-                // حذف الملف القديم إن وجد
                 if ($course->syllabus_path && Storage::disk('public')->exists($course->syllabus_path)) {
                     Storage::disk('public')->delete($course->syllabus_path);
                 }
@@ -117,10 +119,10 @@ class CourseController extends Controller
             }
 
             return redirect()->route('admin.courses.index')
-                ->with('success', 'تم تعديل الكورس بنجاح ✅');
+                ->with('success', 'Course updated successfully.');
         } catch (\Exception $e) {
             return redirect()->back()
-                ->with('error', 'حدث خطأ: ' . $e->getMessage())
+                ->with('error', $e->getMessage())
                 ->withInput();
         }
     }
@@ -128,17 +130,17 @@ class CourseController extends Controller
     public function destroy(Course $course)
     {
         try {
-            // حذف ملف المنهج من السيرفر عند حذف الكورس
             if ($course->syllabus_path && Storage::disk('public')->exists($course->syllabus_path)) {
                 Storage::disk('public')->delete($course->syllabus_path);
             }
 
             $course->delete();
+
             return redirect()->route('admin.courses.index')
-                ->with('success', 'تم حذف الكورس بنجاح ✅');
+                ->with('success', 'Course deleted successfully.');
         } catch (\Exception $e) {
             return redirect()->back()
-                ->with('error', 'حدث خطأ: ' . $e->getMessage());
+                ->with('error', $e->getMessage());
         }
     }
 }
